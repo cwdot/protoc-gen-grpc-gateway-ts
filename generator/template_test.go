@@ -3,8 +3,8 @@ package generator
 import (
 	"testing"
 
-	"github.com/grpc-ecosystem/protoc-gen-grpc-gateway-ts/data"
-	"github.com/grpc-ecosystem/protoc-gen-grpc-gateway-ts/registry"
+	"github.com/cwdot/protoc-gen-grpc-gateway-ts/data"
+	"github.com/cwdot/protoc-gen-grpc-gateway-ts/registry"
 	"github.com/stretchr/testify/require"
 )
 
