@@ -468,6 +468,11 @@ func renderURL(r *registry.Registry) func(method data.Method) string {
 	fieldNameFn := fieldName(r)
 	return func(method data.Method) string {
 		methodURL := method.URL
+		// Parse the original URL template *before* substituting path params,
+		// because nested params produce TypeScript optional chaining ("?.") in
+		// the output which url.Parse would otherwise mistake for the start of
+		// a query string.
+		parsedURL, parseErr := url.Parse(methodURL)
 		reg := regexp.MustCompile("{([^}]+)}")
 		matches := reg.FindAllStringSubmatch(methodURL, -1)
 		fieldsInPath := make([]string, 0, len(matches))
@@ -475,18 +480,20 @@ func renderURL(r *registry.Registry) func(method data.Method) string {
 			log.Debugf("url matches %v", matches)
 			for _, m := range matches {
 				expToReplace := m[0]
-				fieldName := fieldNameFn(m[1])
-				part := fmt.Sprintf(`${req["%s"]}`, fieldName)
+				segments := strings.Split(m[1], ".")
+				accessParts := make([]string, len(segments))
+				for i, seg := range segments {
+					accessParts[i] = fmt.Sprintf(`["%s"]`, fieldNameFn(seg))
+				}
+				part := fmt.Sprintf("${req%s}", strings.Join(accessParts, "?."))
 				methodURL = strings.ReplaceAll(methodURL, expToReplace, part)
-				fieldsInPath = append(fieldsInPath, fmt.Sprintf(`"%s"`, fieldName))
+				fieldsInPath = append(fieldsInPath, fmt.Sprintf(`"%s"`, fieldNameFn(segments[0])))
 			}
 		}
 		urlPathParams := fmt.Sprintf("[%s]", strings.Join(fieldsInPath, ", "))
 
 		if !method.ClientStreaming && method.HTTPMethod == "GET" {
-			// parse the url to check for query string
-			parsedURL, err := url.Parse(methodURL)
-			if err != nil {
+			if parseErr != nil {
 				return methodURL
 			}
 			renderURLSearchParamsFn := fmt.Sprintf("${fm.renderURLSearchParams(req, %s)}", urlPathParams)
