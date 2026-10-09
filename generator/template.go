@@ -446,7 +446,7 @@ func GetTemplate(r *registry.Registry) *template.Template {
 			return tsType(r, fieldType)
 		},
 		"renderURL":    renderURL(r),
-		"buildInitReq": buildInitReq,
+		"buildInitReq": buildInitReq(r),
 		"fieldName":    fieldName(r),
 	})
 
@@ -510,18 +510,24 @@ func renderURL(r *registry.Registry) func(method data.Method) string {
 	}
 }
 
-func buildInitReq(method data.Method) string {
-	httpMethod := method.HTTPMethod
-	m := `method: "` + httpMethod + `"`
-	fields := []string{m}
-	if method.HTTPRequestBody == nil || *method.HTTPRequestBody == "*" {
-		fields = append(fields, "body: JSON.stringify(req, fm.replacer)")
-	} else if *method.HTTPRequestBody != "" {
-		fields = append(fields, `body: JSON.stringify(req["`+*method.HTTPRequestBody+`"], fm.replacer)`)
+func buildInitReq(r *registry.Registry) func(method data.Method) string {
+	fieldNameFn := fieldName(r)
+	return func(method data.Method) string {
+		httpMethod := method.HTTPMethod
+		m := `method: "` + httpMethod + `"`
+		fields := []string{m}
+		if method.HTTPRequestBody == nil || *method.HTTPRequestBody == "*" {
+			fields = append(fields, "body: JSON.stringify(req, fm.replacer)")
+		} else if *method.HTTPRequestBody != "" {
+			body := *method.HTTPRequestBody
+			if r.CamelCaseHTTPBody {
+				body = fieldNameFn(body)
+			}
+			fields = append(fields, `body: JSON.stringify(req["`+body+`"], fm.replacer)`)
+		}
+
+		return strings.Join(fields, ", ")
 	}
-
-	return strings.Join(fields, ", ")
-
 }
 
 // GetFetchModuleTemplate returns the go template for fetch module

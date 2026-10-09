@@ -48,6 +48,11 @@ message PostRequest {
   int32 b = 1;
 }
 
+message HttpPostSnakeCaseBodyRequest {
+  int32 a = 1;
+  PostRequest post_body = 2;
+}
+
 message HttpPostResponse {
   int32 post_result = 1;
 }
@@ -108,6 +113,12 @@ service CounterService {
     option (google.api.http) = {
       post: "/post/{a}"
       body: "req"
+    };
+  }
+  rpc HTTPPostWithSnakeCaseBodyPath(HttpPostSnakeCaseBodyRequest) returns (HttpPostResponse) {
+    option (google.api.http) = {
+      post: "/post/snake/{a}"
+      body: "post_body"
     };
   }
   rpc HTTPPostWithStarBodyPath(HttpPostRequest) returns (HttpPostResponse) {

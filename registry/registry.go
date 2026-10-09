@@ -26,6 +26,8 @@ const (
 	FetchModuleFileName = "fetch_module_filename"
 	// UseProtoNames will make the generator to generate field name the same as defined in the proto
 	UseProtoNames = "use_proto_names"
+	// CamelCaseHTTPBody applies the field name convention to the HTTP body field
+	CamelCaseHTTPBody = "camel_case_http_body"
 )
 
 // Registry analyse generation request, spits out the data the the rendering process
@@ -55,6 +57,9 @@ type Registry struct {
 	// UseProtoNames will cause the generator to generate field name the same as defined in the proto
 	UseProtoNames bool
 
+	// CamelCaseHTTPBody applies the field name convention to the google.api.http body field
+	CamelCaseHTTPBody bool
+
 	// TSPackages stores the package name keyed by the TS file name
 	TSPackages map[string]string
 }
@@ -83,6 +88,8 @@ func NewRegistry(paramsMap map[string]string) (*Registry, error) {
 		useProtoNames = useProtoNamesVal == "true"
 	}
 
+	camelCaseHTTPBody := paramsMap[CamelCaseHTTPBody] == "true"
+
 	r := &Registry{
 		Types:                make(map[string]*TypeInformation),
 		TSImportRoots:        tsImportRoots,
@@ -90,6 +97,7 @@ func NewRegistry(paramsMap map[string]string) (*Registry, error) {
 		FetchModuleDirectory: fetchModuleDirectory,
 		FetchModuleFilename:  fetchModuleFilename,
 		UseProtoNames:        useProtoNames,
+		CamelCaseHTTPBody:    camelCaseHTTPBody,
 		TSPackages:           make(map[string]string),
 	}
 

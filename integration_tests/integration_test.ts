@@ -58,6 +58,11 @@ describe("test grpc-gateway-ts communication", () => {
     expect(getField(result, 'post_result')).to.equal(25)
   })
 
+  it('http post body check request with snake case body path', async () => {
+    const result = await CounterService.HTTPPostWithSnakeCaseBodyPath({ a: 10, [getFieldName('post_body')]: { b: 15 } }, { pathPrefix: "http://localhost:8081" })
+    expect(getField(result, 'post_result')).to.equal(25)
+  })
+
   it('http post body check request with star in path', async () => {
     const result = await CounterService.HTTPPostWithStarBodyPath({ a: 10, req: { b: 15 }, c: 23 }, { pathPrefix: "http://localhost:8081" })
     expect(getField(result, 'post_result')).to.equal(48)

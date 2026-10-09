@@ -63,3 +63,67 @@ func TestRenderURL(t *testing.T) {
 		require.Equal(t, `/api/v1/assets/${req["asset"]?.["asset_id"]}`, got)
 	})
 }
+
+func TestBuildInitReq(t *testing.T) {
+	tests := []struct {
+		name     string
+		registry *registry.Registry
+		body     *string
+		want     string
+	}{
+		{
+			name:     "SnakeCaseBodyUnchangedByDefault",
+			registry: &registry.Registry{},
+			body:     strPtr("action_set"),
+			want:     `method: "POST", body: JSON.stringify(req["action_set"], fm.replacer)`,
+		},
+		{
+			name:     "SnakeCaseBodyCamelCased",
+			registry: &registry.Registry{CamelCaseHTTPBody: true},
+			body:     strPtr("action_set"),
+			want:     `method: "POST", body: JSON.stringify(req["actionSet"], fm.replacer)`,
+		},
+		{
+			name:     "SnakeCaseBodyWithUseProtoNamesUnchanged",
+			registry: &registry.Registry{CamelCaseHTTPBody: true, UseProtoNames: true},
+			body:     strPtr("action_set"),
+			want:     `method: "POST", body: JSON.stringify(req["action_set"], fm.replacer)`,
+		},
+		{
+			name:     "SingleWordBody",
+			registry: &registry.Registry{CamelCaseHTTPBody: true},
+			body:     strPtr("set"),
+			want:     `method: "POST", body: JSON.stringify(req["set"], fm.replacer)`,
+		},
+		{
+			name:     "StarBodySendsWholeRequest",
+			registry: &registry.Registry{CamelCaseHTTPBody: true},
+			body:     strPtr("*"),
+			want:     `method: "POST", body: JSON.stringify(req, fm.replacer)`,
+		},
+		{
+			name:     "NilBodySendsWholeRequest",
+			registry: &registry.Registry{CamelCaseHTTPBody: true},
+			want:     `method: "POST", body: JSON.stringify(req, fm.replacer)`,
+		},
+		{
+			name:     "EmptyBodyOmitted",
+			registry: &registry.Registry{CamelCaseHTTPBody: true},
+			body:     strPtr(""),
+			want:     `method: "POST"`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := buildInitReq(tt.registry)(data.Method{
+				HTTPMethod:      "POST",
+				HTTPRequestBody: tt.body,
+			})
+			require.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func strPtr(s string) *string {
+	return &s
+}

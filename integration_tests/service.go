@@ -66,6 +66,12 @@ func (r *RealCounterService) HTTPPostWithNestedBodyPath(ctx context.Context, in 
 	}, nil
 }
 
+func (r *RealCounterService) HTTPPostWithSnakeCaseBodyPath(ctx context.Context, in *HttpPostSnakeCaseBodyRequest) (*HttpPostResponse, error) {
+	return &HttpPostResponse{
+		PostResult: in.A + in.PostBody.B,
+	}, nil
+}
+
 func (r *RealCounterService) HTTPPostWithStarBodyPath(ctx context.Context, in *HttpPostRequest) (*HttpPostResponse, error) {
 	return &HttpPostResponse{
 		PostResult: in.A + in.Req.B + in.C,
