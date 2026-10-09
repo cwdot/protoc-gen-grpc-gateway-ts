@@ -55,10 +55,16 @@ func (r *Registry) analyseField(fileData *data.File, msgData *data.Message, pack
 	isExternal := r.isExternalDependenciesOutsidePackage(fqTypeName, packageName)
 
 	fieldData := &data.Field{
-		Name:         f.GetName(),
-		Type:         fqTypeName,
-		IsExternal:   isExternal,
-		IsOneOfField: f.OneofIndex != nil,
+		Name:       f.GetName(),
+		Type:       fqTypeName,
+		IsExternal: isExternal,
+		// A proto3 `optional` field is carried in a synthetic one-of holding
+		// only itself. That is a presence marker, not a choice between
+		// alternatives, so it must not be rendered as a OneOf: doing so puts
+		// every optional field of a message into its own exclusive group, and
+		// TypeScript gives up on the resulting intersection ("union type too
+		// complex to represent") as soon as it is unioned with anything.
+		IsOneOfField: f.OneofIndex != nil && !f.GetProto3Optional(),
 		Message:      msgData,
 	}
 

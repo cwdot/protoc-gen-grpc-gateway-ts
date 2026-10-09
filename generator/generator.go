@@ -9,6 +9,7 @@ import (
 
 	plugin "github.com/golang/protobuf/protoc-gen-go/plugin"
 	log "github.com/sirupsen/logrus" // nolint: depguard
+	"google.golang.org/protobuf/proto"
 
 	"github.com/cwdot/protoc-gen-grpc-gateway-ts/data"
 	"github.com/cwdot/protoc-gen-grpc-gateway-ts/registry"
@@ -51,7 +52,12 @@ func New(paramsMap map[string]string) (*TypeScriptGRPCGatewayGenerator, error) {
 
 // Generate take a code generator request and returns a response. it analyse request with registry and use the generated data to render ts files
 func (t *TypeScriptGRPCGatewayGenerator) Generate(req *plugin.CodeGeneratorRequest) (*plugin.CodeGeneratorResponse, error) {
-	resp := &plugin.CodeGeneratorResponse{}
+	// Optional fields are already emitted as `field?: type`, which is exactly
+	// what presence means here; without declaring it protoc warns on every
+	// proto3 `optional` in the input.
+	resp := &plugin.CodeGeneratorResponse{
+		SupportedFeatures: proto.Uint64(uint64(plugin.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL)),
+	}
 
 	filesData, err := t.Registry.Analyse(req)
 	if err != nil {
