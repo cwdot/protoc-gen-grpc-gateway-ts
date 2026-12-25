@@ -6,7 +6,7 @@ type Message struct {
 	Nested bool
 	// Name is the name of the Message
 	Name string
-	//FQType is the fully qualified type name for the message itself
+	// FQType is the fully qualified type name for the message itself
 	FQType string
 	// Enums is a list of NestedEnums inside
 	Enums []*NestedEnum

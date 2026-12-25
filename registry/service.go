@@ -12,7 +12,11 @@ import (
 
 func getHTTPAnnotation(m *descriptorpb.MethodDescriptorProto) *annotations.HttpRule {
 	option := proto.GetExtension(m.GetOptions(), annotations.E_Http)
-	return option.(*annotations.HttpRule)
+	rule, ok := option.(*annotations.HttpRule)
+	if !ok {
+		panic(fmt.Sprintf("http option of %s is %T, not an HttpRule", m.GetName(), option))
+	}
+	return rule
 }
 
 func hasHTTPAnnotation(m *descriptorpb.MethodDescriptorProto) bool {
@@ -25,7 +29,7 @@ func getHTTPMethodPath(m *descriptorpb.MethodDescriptorProto) (method, path stri
 	}
 
 	rule := getHTTPAnnotation(m)
-	pattern := rule.Pattern
+	pattern := rule.GetPattern()
 	switch pattern.(type) {
 	case *annotations.HttpRule_Get:
 		return "GET", rule.GetGet()
@@ -48,7 +52,7 @@ func getHTTPBody(m *descriptorpb.MethodDescriptorProto) *string {
 	}
 	empty := ""
 	rule := getHTTPAnnotation(m)
-	pattern := rule.Pattern
+	pattern := rule.GetPattern()
 	switch pattern.(type) {
 	case *annotations.HttpRule_Get:
 		return &empty
@@ -75,20 +79,20 @@ func (r *Registry) analyseService(fileData *data.File, packageName string, fileN
 	serviceData.Name = service.GetName()
 	serviceURLPart := packageName + "." + serviceData.Name
 
-	for _, method := range service.Method {
+	for _, method := range service.GetMethod() {
 		// don't support client streaming, will ignore the client streaming method
 		if method.GetClientStreaming() {
 			continue
 		}
 
-		inputTypeFQName := *method.InputType
+		inputTypeFQName := method.GetInputType()
 		isInputTypeExternal := r.isExternalDependenciesOutsidePackage(inputTypeFQName, packageName)
 
 		if isInputTypeExternal {
 			fileData.ExternalDependingTypes = append(fileData.ExternalDependingTypes, inputTypeFQName)
 		}
 
-		outputTypeFQName := *method.OutputType
+		outputTypeFQName := method.GetOutputType()
 		isOutputTypeExternal := r.isExternalDependenciesOutsidePackage(outputTypeFQName, packageName)
 
 		if isOutputTypeExternal {

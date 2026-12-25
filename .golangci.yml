@@ -1,0 +1,192 @@
+version: "2"
+# https://github.com/golangci/golangci-lint/blob/HEAD/.golangci.reference.yml
+# https://golangci-lint.run/docs/linters/configuration/#testifylint
+#
+# Canonical config, owned by `wx lint golanglint`. Edit the template in wx, not
+# this copy; `wx lint golanglint --fix` rewrites it. Only linters.exclusions and
+# extra entries under linters.enable/disable are repo-owned.
+
+run:
+  timeout: 5m
+  modules-download-mode: readonly
+
+output:
+  formats:
+    text:
+      print-issued-lines: true
+      print-linter-name: true
+
+linters:
+  enable:
+    - bodyclose
+    - depguard
+    - errcheck
+    - errorlint
+    - exhaustive
+    - forbidigo
+    - gocritic
+    - govet
+    - ineffassign
+    - modernize
+    - musttag
+    - nilerr
+    - nilnil
+    - noctx
+    - nolintlint
+    - protogetter
+    - rowserrcheck
+    - sqlclosecheck
+    - staticcheck
+    - testifylint
+    - unconvert
+    - unused
+    - usetesting
+    - whitespace
+
+  disable:
+    - dupl
+    - funlen
+    - gochecknoglobals
+    - goconst
+    - gocognit
+    - gocyclo
+    - gosec
+    - misspell
+    - nakedret
+    - recvcheck
+
+  settings:
+    depguard:
+      rules:
+        main:
+          list-mode: lax
+          deny:
+            - pkg: "gopkg.in/yaml.v3$"
+              desc: "Use github.com/goccy/go-yaml instead of gopkg.in/yaml.v3"
+
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+
+    goconst:
+      min-len: 2
+      min-occurrences: 2
+
+    usetesting:
+      # Off by default; flag them so tests use t.Context().
+      context-background: true
+      context-todo: true
+
+    staticcheck:
+      # golangci-lint's defaults, plus QF1012 (WriteString(fmt.Sprintf) -> fmt.Fprintf).
+      checks:
+        - all
+        - -ST1000
+        - -ST1003
+        - -ST1016
+        - -ST1020
+        - -ST1021
+        - -ST1022
+        - -QF1012
+
+    testifylint:
+      disable:
+        - float-compare
+        - go-require
+
+    forbidigo:
+      forbid:
+        - pattern: 'require\.Equal\(.*err\.Error\(\)'
+          msg: 'Use require.EqualError(t, err, "message") instead of require.Equal(t, "message", err.Error())'
+        - pattern: 'assert\.Equal\(.*err\.Error\(\)'
+          msg: 'Use assert.EqualError(t, err, "message") instead of assert.Equal(t, "message", err.Error())'
+        - pattern: 'require\.Contains\(.*err\.Error\(\)'
+          msg: 'Use require.ErrorContains(t, err, "substring") instead of require.Contains(t, err.Error(), "substring")'
+        - pattern: 'assert\.Contains\(.*err\.Error\(\)'
+          msg: 'Use assert.ErrorContains(t, err, "substring") instead of assert.Contains(t, err.Error(), "substring")'
+
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - experimental
+        - opinionated
+        - performance
+        - style
+      disabled-checks:
+        - dupImport
+        - ifElseChain
+        - octalLiteral
+        - wrapperFunc
+        - hugeParam
+        - appendCombine
+        - rangeValCopy
+        - unnamedResult
+        - typeDefFirst
+        - paramTypeCombine
+
+    gocyclo:
+      min-complexity: 15
+
+    govet:
+      settings:
+        printf:
+          funcs:
+            - (github.com/cwdot/go-bark/logging.Log).Infof
+            - (github.com/cwdot/go-bark/logging.Log).InfofCtx
+            - (github.com/cwdot/go-bark/logging.Log).ErrorfCtx
+            - (github.com/cwdot/go-bark/logging.Log).WarnfCtx
+            - (github.com/cwdot/go-bark/logging.Log).DebugfCtx
+
+    lll:
+      line-length: 140
+
+    misspell:
+      locale: US
+
+    nolintlint:
+      allow-unused: false
+      require-explanation: false
+      require-specific: false
+
+  exclusions:
+    rules:
+      - path: _test\.go$
+        linters:
+          - funlen
+          - dupl
+          - goconst
+
+      - linters:
+          - lll
+        source: "^//go:generate "
+
+formatters:
+  enable:
+    - gofmt
+    - gofumpt
+    - gci
+  settings:
+    gofmt:
+      # Simplify code: gofmt with `-s` option.
+      # Default: true
+      simplify: false
+      # Apply the rewrite rules to the source before reformatting.
+      # https://pkg.go.dev/cmd/gofmt
+      # Default: []
+      rewrite-rules:
+        - pattern: 'interface{}'
+          replacement: 'any'
+        - pattern: 'a[b:len(a)]'
+          replacement: 'a[b:]'
+    gofumpt:
+      # Module path which contains the source code being formatted.
+      # Default: ""
+      module-path: github.com/cwdot/protoc-gen-grpc-gateway-ts
+      # Choose whether to use the extra rules.
+      # Default: false
+      extra-rules: false
+    gci:
+      sections:
+        - standard      # stdlib
+        - default       # all third-party libraries
+        - localmodule   # module path, auto-detected from go.mod

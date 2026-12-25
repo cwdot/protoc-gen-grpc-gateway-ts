@@ -1,15 +1,16 @@
 package test
 
 import (
-	"github.com/pkg/errors"
-	"github.com/stretchr/testify/assert"
 	"os"
 	"os/exec"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestValidOneOfUseCase(t *testing.T) {
-	f, err := createFileWithContent("valid.ts", `
+	writeTestFile(t, "valid.ts", `
 import {LogEntryLevel, LogService} from "./log.pb";
 import {DataSource} from "./datasource/datasource.pb"
 import {Environment} from "./environment.pb"
@@ -51,19 +52,14 @@ import {Environment} from "./environment.pb"
   })
 })()
     `)
-	assert.Nil(t, err)
-	defer f.Close()
-	cmd := getTSCCommand()
-	err = cmd.Run()
-	assert.Nil(t, err)
+	cmd := getTSCCommand(t)
+	err := cmd.Run()
+	require.NoError(t, err)
 	assert.Equal(t, 0, cmd.ProcessState.ExitCode())
-
-	err = removeTestFile("valid.ts")
-	assert.Nil(t, err)
 }
 
-func getTSCCommand() *exec.Cmd {
-	cmd := exec.Command("npx", "tsc", "--project", "../testdata/", "--noEmit")
+func getTSCCommand(t *testing.T) *exec.Cmd {
+	cmd := exec.CommandContext(t.Context(), "npx", "tsc", "--project", "../testdata/", "--noEmit")
 	cmd.Dir = "../testdata/"
 	cmd.Stderr = os.Stderr
 	cmd.Stdout = os.Stdout
@@ -71,7 +67,7 @@ func getTSCCommand() *exec.Cmd {
 }
 
 func TestInvalidOneOfUseCase(t *testing.T) {
-	f, err := createFileWithContent("invalid.ts", `
+	writeTestFile(t, "invalid.ts", `
 import {LogService} from "./log.pb";
 import {DataSource} from "./datasource/datasource.pb"
 
@@ -84,31 +80,15 @@ import {DataSource} from "./datasource/datasource.pb"
 
 })()
     `)
-	assert.Nil(t, err)
-	defer f.Close()
-	cmd := getTSCCommand()
-	err = cmd.Run()
-	assert.NotNil(t, err)
+	cmd := getTSCCommand(t)
+	err := cmd.Run()
+	require.Error(t, err)
 	assert.NotEqual(t, 0, cmd.ProcessState.ExitCode())
-
-	err = removeTestFile("invalid.ts")
-	assert.Nil(t, err)
 }
 
-func createFileWithContent(fname, content string) (*os.File, error) {
-	f, err := os.Create("../testdata/" + fname)
-	if err != nil {
-		return nil, errors.Wrapf(err, "error creating file")
-	}
-	defer f.Close()
-	_, err = f.WriteString(content)
-	if err != nil {
-		return nil, errors.Wrapf(err, "error writing content into %s", fname)
-	}
-
-	return f, nil
-}
-
-func removeTestFile(fname string) error {
-	return os.Remove("../testdata/" + fname)
+func writeTestFile(t *testing.T, fname, content string) {
+	t.Helper()
+	path := "../testdata/" + fname
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+	t.Cleanup(func() { require.NoError(t, os.Remove(path)) })
 }

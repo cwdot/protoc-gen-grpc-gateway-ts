@@ -10,7 +10,7 @@ import (
 func (r *Registry) getFieldType(f *descriptorpb.FieldDescriptorProto) string {
 	typeName := ""
 	if f.Type != nil {
-		switch *f.Type {
+		switch f.GetType() {
 		case descriptorpb.FieldDescriptorProto_TYPE_MESSAGE, descriptorpb.FieldDescriptorProto_TYPE_ENUM:
 			typeName = f.GetTypeName()
 		case descriptorpb.FieldDescriptorProto_TYPE_STRING:
@@ -43,6 +43,8 @@ func (r *Registry) getFieldType(f *descriptorpb.FieldDescriptorProto) string {
 			typeName = "sint64"
 		case descriptorpb.FieldDescriptorProto_TYPE_UINT64:
 			typeName = "uint64"
+		case descriptorpb.FieldDescriptorProto_TYPE_GROUP:
+			// proto2 groups are not supported and render without a type.
 		}
 	}
 

@@ -8,9 +8,10 @@ import (
 
 	descriptorpb "github.com/golang/protobuf/protoc-gen-go/descriptor"
 	plugin "github.com/golang/protobuf/protoc-gen-go/plugin"
-	"github.com/cwdot/protoc-gen-grpc-gateway-ts/data"
 	"github.com/pkg/errors"
-	log "github.com/sirupsen/logrus" // nolint: depguard
+	log "github.com/sirupsen/logrus"
+
+	"github.com/cwdot/protoc-gen-grpc-gateway-ts/data"
 )
 
 const (
@@ -161,7 +162,6 @@ func getTSImportRootInformation(paramsMap map[string]string) ([]string, []string
 			break
 		}
 		tsImportRootAliases[i] = ra
-
 	}
 
 	return tsImportRoots, tsImportRootAliases, nil
@@ -204,24 +204,24 @@ func (r *Registry) Analyse(req *plugin.CodeGeneratorRequest) (map[string]*data.F
 
 	files := req.GetProtoFile()
 	log.Debugf("about to start anaylyse files, %d in total", len(files))
-	data := make(map[string]*data.File)
+	filesData := make(map[string]*data.File)
 	// analyse all files in the request first
 	for _, f := range files {
 		fileData, err := r.analyseFile(f)
 		if err != nil {
-			return nil, errors.Wrapf(err, "error analysing file %s", *f.Name)
+			return nil, errors.Wrapf(err, "error analysing file %s", f.GetName())
 		}
-		data[f.GetName()] = fileData
+		filesData[f.GetName()] = fileData
 	}
 
 	// when finishes we have a full map of types and where they are located
 	// collect all the external dependencies and back fill it to the file data.
-	err := r.collectExternalDependenciesFromData(data)
+	err := r.collectExternalDependenciesFromData(filesData)
 	if err != nil {
 		return nil, errors.Wrap(err, "error collecting external dependency information after analysis finished")
 	}
 
-	return data, nil
+	return filesData, nil
 }
 
 // This simply just concats the parents name and the entity name.
@@ -243,7 +243,6 @@ func (r *Registry) getFullQualifiedName(packageName string, parents []string, na
 	namesToConcat = append(namesToConcat, name)
 
 	return "." + strings.Join(namesToConcat, ".")
-
 }
 
 func (r *Registry) isExternalDependenciesOutsidePackage(fqTypeName, packageName string) bool {
@@ -327,7 +326,6 @@ func (r *Registry) getSourceFileForImport(source, target, root, alias string) (s
 	}
 
 	return ret, nil
-
 }
 
 func (r *Registry) collectExternalDependenciesFromData(filesData map[string]*data.File) error {
@@ -364,11 +362,9 @@ func (r *Registry) collectExternalDependenciesFromData(filesData map[string]*dat
 							}
 
 							return false, err
-
 						} else {
 							return true, nil
 						}
-
 					})
 					if err != nil {
 						return errors.WithStack(err)

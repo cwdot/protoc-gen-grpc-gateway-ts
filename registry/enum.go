@@ -27,5 +27,4 @@ func (r *Registry) analyseEnumType(fileData *data.File, packageName, fileName st
 	}
 
 	fileData.Enums = append(fileData.Enums, enumData)
-
 }

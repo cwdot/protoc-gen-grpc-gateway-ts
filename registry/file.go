@@ -5,11 +5,12 @@ import (
 	"strings"
 
 	descriptorpb "github.com/golang/protobuf/protoc-gen-go/descriptor"
+	"github.com/pkg/errors"
+	log "github.com/sirupsen/logrus"
+	"google.golang.org/protobuf/proto"
+
 	"github.com/cwdot/protoc-gen-grpc-gateway-ts/data"
 	"github.com/cwdot/protoc-gen-grpc-gateway-ts/options"
-	"github.com/pkg/errors"
-	log "github.com/sirupsen/logrus" // nolint: depguard
-	"google.golang.org/protobuf/proto"
 )
 
 func (r *Registry) analyseFile(f *descriptorpb.FileDescriptorProto) (*data.File, error) {
@@ -20,22 +21,26 @@ func (r *Registry) analyseFile(f *descriptorpb.FileDescriptorProto) (*data.File,
 	parents := make([]string, 0)
 	fileData.Name = fileName
 	fileData.TSFileName = data.GetTSFileName(fileName)
-	if proto.HasExtension(f.Options, options.E_TsPackage) {
-		r.TSPackages[fileData.TSFileName] = proto.GetExtension(f.Options, options.E_TsPackage).(string)
+	if proto.HasExtension(f.GetOptions(), options.E_TsPackage) {
+		tsPackage, ok := proto.GetExtension(f.GetOptions(), options.E_TsPackage).(string)
+		if !ok {
+			return nil, errors.Errorf("ts_package option in %s is not a string", fileName)
+		}
+		r.TSPackages[fileData.TSFileName] = tsPackage
 	}
 
 	// analyse enums
-	for _, enum := range f.EnumType {
+	for _, enum := range f.GetEnumType() {
 		r.analyseEnumType(fileData, packageName, fileName, parents, enum)
 	}
 
 	// analyse messages, each message will go recursively
-	for _, message := range f.MessageType {
+	for _, message := range f.GetMessageType() {
 		r.analyseMessage(fileData, packageName, fileName, parents, message)
 	}
 
 	// analyse services
-	for _, service := range f.Service {
+	for _, service := range f.GetService() {
 		r.analyseService(fileData, packageName, fileName, service)
 	}
 
@@ -63,7 +68,6 @@ func (r *Registry) addFetchModuleDependencies(fileData *data.File) error {
 
 	foundAtRoot, alias, err := r.findRootAliasForPath(func(absRoot string) (bool, error) {
 		return strings.HasPrefix(absDir, absRoot), nil
-
 	})
 	if err != nil {
 		return errors.Wrapf(err, "error looking up root alias for fetch module directory %s", r.FetchModuleDirectory)

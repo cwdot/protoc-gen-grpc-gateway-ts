@@ -43,7 +43,7 @@ func main() {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	l, err := net.Listen("tcp4", "localhost:9000")
+	l, err := new(net.ListenConfig).Listen(ctx, "tcp4", "localhost:9000")
 	if err != nil {
 		panic(err)
 	}
@@ -79,5 +79,4 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-
 }

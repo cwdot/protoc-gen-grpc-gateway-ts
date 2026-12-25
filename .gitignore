@@ -3,3 +3,11 @@ protoc-gen-grpc-gateway-ts
 */node_modules/*
 */coverage/*
 dist/*
+
+# general
+.DS_Store
+*.env
+
+# go
+*.test
+*.out

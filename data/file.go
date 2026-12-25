@@ -72,7 +72,6 @@ func NewFile() *File {
 		Services:               make([]*Service, 0),
 		ExternalDependingTypes: make([]string, 0),
 	}
-
 }
 
 // Dependency stores the information about dependencies.

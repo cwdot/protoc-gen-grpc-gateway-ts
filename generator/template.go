@@ -8,10 +8,9 @@ import (
 	"strings"
 	"text/template"
 
-	log "github.com/sirupsen/logrus"
-
 	"github.com/Masterminds/sprig"
 	"github.com/iancoleman/strcase"
+	log "github.com/sirupsen/logrus"
 
 	"github.com/cwdot/protoc-gen-grpc-gateway-ts/data"
 	"github.com/cwdot/protoc-gen-grpc-gateway-ts/registry"
@@ -483,11 +482,11 @@ func renderURL(r *registry.Registry) func(method data.Method) string {
 				segments := strings.Split(m[1], ".")
 				accessParts := make([]string, len(segments))
 				for i, seg := range segments {
-					accessParts[i] = fmt.Sprintf(`["%s"]`, fieldNameFn(seg))
+					accessParts[i] = fmt.Sprintf(`[%q]`, fieldNameFn(seg))
 				}
 				part := fmt.Sprintf("${req%s}", strings.Join(accessParts, "?."))
 				methodURL = strings.ReplaceAll(methodURL, expToReplace, part)
-				fieldsInPath = append(fieldsInPath, fmt.Sprintf(`"%s"`, fieldNameFn(segments[0])))
+				fieldsInPath = append(fieldsInPath, fmt.Sprintf(`%q`, fieldNameFn(segments[0])))
 			}
 		}
 		urlPathParams := fmt.Sprintf("[%s]", strings.Join(fieldsInPath, ", "))
@@ -538,8 +537,8 @@ func GetFetchModuleTemplate() *template.Template {
 
 // include is the include template functions copied from
 // copied from: https://github.com/helm/helm/blob/8648ccf5d35d682dcd5f7a9c2082f0aaf071e817/pkg/engine/engine.go#L147-L154
-func include(t *template.Template) func(name string, data interface{}) (string, error) {
-	return func(name string, data interface{}) (string, error) {
+func include(t *template.Template) func(name string, data any) (string, error) {
+	return func(name string, data any) (string, error) {
 		buf := bytes.NewBufferString("")
 		if err := t.ExecuteTemplate(buf, name, data); err != nil {
 			return "", err
@@ -586,5 +585,4 @@ func mapScalaType(protoType string) string {
 	}
 
 	return ""
-
 }

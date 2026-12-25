@@ -2,18 +2,16 @@ package generator
 
 import (
 	"bytes"
-	"fmt"
 	"path/filepath"
 	"strings"
 	"text/template"
 
 	plugin "github.com/golang/protobuf/protoc-gen-go/plugin"
-	log "github.com/sirupsen/logrus" // nolint: depguard
-	"google.golang.org/protobuf/proto"
+	"github.com/pkg/errors"
+	log "github.com/sirupsen/logrus"
 
 	"github.com/cwdot/protoc-gen-grpc-gateway-ts/data"
 	"github.com/cwdot/protoc-gen-grpc-gateway-ts/registry"
-	"github.com/pkg/errors"
 )
 
 // TypeScriptGRPCGatewayGenerator is the protobuf generator for typescript
@@ -32,7 +30,7 @@ const (
 
 // New returns an initialised generator
 func New(paramsMap map[string]string) (*TypeScriptGRPCGatewayGenerator, error) {
-	registry, err := registry.NewRegistry(paramsMap)
+	reg, err := registry.NewRegistry(paramsMap)
 	if err != nil {
 		return nil, errors.Wrap(err, "error instantiating a new registry")
 	}
@@ -45,7 +43,7 @@ func New(paramsMap map[string]string) (*TypeScriptGRPCGatewayGenerator, error) {
 	}
 
 	return &TypeScriptGRPCGatewayGenerator{
-		Registry:           registry,
+		Registry:           reg,
 		EnableStylingCheck: enableStylingCheck,
 	}, nil
 }
@@ -56,7 +54,7 @@ func (t *TypeScriptGRPCGatewayGenerator) Generate(req *plugin.CodeGeneratorReque
 	// what presence means here; without declaring it protoc warns on every
 	// proto3 `optional` in the input.
 	resp := &plugin.CodeGeneratorResponse{
-		SupportedFeatures: proto.Uint64(uint64(plugin.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL)),
+		SupportedFeatures: new(uint64(plugin.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL)),
 	}
 
 	filesData, err := t.Registry.Analyse(req)
@@ -103,7 +101,7 @@ func (t *TypeScriptGRPCGatewayGenerator) generateFile(fileData *data.File, tmpl 
 	w := bytes.NewBufferString("")
 
 	if fileData.IsEmpty() {
-		w.Write([]byte(fmt.Sprintln("export default {}")))
+		w.WriteString("export default {}\n")
 	} else {
 		err := tmpl.Execute(w, fileData)
 		if err != nil {

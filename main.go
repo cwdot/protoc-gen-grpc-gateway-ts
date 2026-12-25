@@ -1,21 +1,21 @@
 package main
 
 import (
-	"io/ioutil"
+	"io"
 	"os"
 	"strings"
 
 	plugin "github.com/golang/protobuf/protoc-gen-go/plugin"
-	log "github.com/sirupsen/logrus" // nolint: depguard
+	"github.com/pkg/errors"
+	log "github.com/sirupsen/logrus"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/cwdot/protoc-gen-grpc-gateway-ts/generator"
-	"github.com/pkg/errors"
 )
 
 func decodeReq() *plugin.CodeGeneratorRequest {
 	req := &plugin.CodeGeneratorRequest{}
-	data, err := ioutil.ReadAll(os.Stdin)
+	data, err := io.ReadAll(os.Stdin)
 	if err != nil {
 		panic(err)
 	}
@@ -87,11 +87,11 @@ func getParamsMap(req *plugin.CodeGeneratorRequest) map[string]string {
 	paramsMap := make(map[string]string)
 	params := req.GetParameter()
 
-	for _, p := range strings.Split(params, ",") {
-		if i := strings.Index(p, "="); i < 0 {
+	for p := range strings.SplitSeq(params, ",") {
+		if before, after, ok := strings.Cut(p, "="); !ok {
 			paramsMap[p] = ""
 		} else {
-			paramsMap[p[0:i]] = p[i+1:]
+			paramsMap[before] = after
 		}
 	}
 

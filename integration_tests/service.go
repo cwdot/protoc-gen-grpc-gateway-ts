@@ -15,13 +15,13 @@ type RealCounterService struct {
 
 func (r *RealCounterService) ExternalMessage(ctx context.Context, request *ExternalRequest) (*ExternalResponse, error) {
 	return &ExternalResponse{
-		Result: request.Content + "!!",
+		Result: request.GetContent() + "!!",
 	}, nil
 }
 
 func (r *RealCounterService) Increment(c context.Context, req *UnaryRequest) (*UnaryResponse, error) {
 	return &UnaryResponse{
-		Result: req.Counter + 1,
+		Result: req.GetCounter() + 1,
 	}, nil
 }
 
@@ -31,15 +31,15 @@ func (r *RealCounterService) FailingIncrement(c context.Context, req *UnaryReque
 
 func (r *RealCounterService) EchoBinary(c context.Context, req *BinaryRequest) (*BinaryResponse, error) {
 	return &BinaryResponse{
-		Data: req.Data,
+		Data: req.GetData(),
 	}, nil
 }
 
 func (r *RealCounterService) StreamingIncrements(req *StreamingRequest, service CounterService_StreamingIncrementsServer) error {
 	times := 5
-	counter := req.Counter
+	counter := req.GetCounter()
 
-	for i := 0; i < times; i++ {
+	for range times {
 		counter++
 		err := service.Send(&StreamingResponse{
 			Result: counter,
@@ -56,31 +56,31 @@ func (r *RealCounterService) StreamingIncrements(req *StreamingRequest, service 
 
 func (r *RealCounterService) HTTPGet(ctx context.Context, req *HttpGetRequest) (*HttpGetResponse, error) {
 	return &HttpGetResponse{
-		Result: req.NumToIncrease + 1,
+		Result: req.GetNumToIncrease() + 1,
 	}, nil
 }
 
 func (r *RealCounterService) HTTPPostWithNestedBodyPath(ctx context.Context, in *HttpPostRequest) (*HttpPostResponse, error) {
 	return &HttpPostResponse{
-		PostResult: in.A + in.Req.B,
+		PostResult: in.GetA() + in.GetReq().GetB(),
 	}, nil
 }
 
 func (r *RealCounterService) HTTPPostWithSnakeCaseBodyPath(ctx context.Context, in *HttpPostSnakeCaseBodyRequest) (*HttpPostResponse, error) {
 	return &HttpPostResponse{
-		PostResult: in.A + in.PostBody.B,
+		PostResult: in.GetA() + in.GetPostBody().GetB(),
 	}, nil
 }
 
 func (r *RealCounterService) HTTPPostWithStarBodyPath(ctx context.Context, in *HttpPostRequest) (*HttpPostResponse, error) {
 	return &HttpPostResponse{
-		PostResult: in.A + in.Req.B + in.C,
+		PostResult: in.GetA() + in.GetReq().GetB() + in.GetC(),
 	}, nil
 }
 
 func (r *RealCounterService) HTTPPatch(ctx context.Context, in *HttpPatchRequest) (*HttpPatchResponse, error) {
 	return &HttpPatchResponse{
-		PatchResult: in.A + in.C,
+		PatchResult: in.GetA() + in.GetC(),
 	}, nil
 }
 
@@ -94,22 +94,22 @@ func (r *RealCounterService) HTTPGetWithURLSearchParams(ctx context.Context, in 
 		totalC += int(c)
 	}
 	return &HTTPGetWithURLSearchParamsResponse{
-		UrlSearchParamsResult: in.GetA() + in.PostReq.GetB() + in.ExtMsg.GetD() + int32(totalC),
+		UrlSearchParamsResult: in.GetA() + in.GetPostReq().GetB() + in.GetExtMsg().GetD() + int32(totalC),
 	}, nil
 }
 
 func (r *RealCounterService) HTTPGetWithZeroValueURLSearchParams(ctx context.Context, in *HTTPGetWithZeroValueURLSearchParamsRequest) (*HTTPGetWithZeroValueURLSearchParamsResponse, error) {
 	var incrementedD []int32
-	for _, d := range in.ZeroValueMsg.GetD() {
+	for _, d := range in.GetZeroValueMsg().GetD() {
 		incrementedD = append(incrementedD, d+1)
 	}
 	return &HTTPGetWithZeroValueURLSearchParamsResponse{
 		A: in.GetA(),
 		B: in.GetB() + "hello",
 		ZeroValueMsg: &ZeroValueMsg{
-			C: in.ZeroValueMsg.GetC() + 1,
+			C: in.GetZeroValueMsg().GetC() + 1,
 			D: incrementedD,
-			E: !in.ZeroValueMsg.GetE(),
+			E: !in.GetZeroValueMsg().GetE(),
 		},
 	}, nil
 }

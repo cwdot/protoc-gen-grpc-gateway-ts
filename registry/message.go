@@ -1,6 +1,8 @@
 package registry
 
 import (
+	"slices"
+
 	descriptorpb "github.com/golang/protobuf/protoc-gen-go/descriptor"
 
 	"github.com/cwdot/protoc-gen-grpc-gateway-ts/data"
@@ -24,12 +26,12 @@ func (r *Registry) analyseMessage(fileData *data.File, packageName, fileName str
 	// register itself in the registry map
 	r.Types[fqName] = typeInfo
 
-	if message.Options != nil {
+	if message.GetOptions() != nil {
 		if message.GetOptions().GetMapEntry() {
 			// is a map entry, need to find out the type for key and value
 			typeInfo.IsMapEntry = true
 
-			for _, f := range message.Field {
+			for _, f := range message.GetField() {
 				switch f.GetName() {
 				case "key":
 					typeInfo.KeyType = &data.MapEntryType{
@@ -42,41 +44,39 @@ func (r *Registry) analyseMessage(fileData *data.File, packageName, fileName str
 						IsExternal: r.isExternalDependenciesOutsidePackage(f.GetTypeName(), packageName),
 					}
 				}
-
 			}
 			fileData.TrackPackageNonScalarType(typeInfo.KeyType)
 			fileData.TrackPackageNonScalarType(typeInfo.ValueType)
 			// no need to add a map type into
 			return
-
 		}
 	}
 
-	data := data.NewMessage()
-	data.Name = packageIdentifier
-	data.FQType = fqName
+	msgData := data.NewMessage()
+	msgData.Name = packageIdentifier
+	msgData.FQType = fqName
 
-	newParents := append(parents, message.GetName())
+	newParents := slices.Concat(parents, []string{message.GetName()})
 
 	// handle enums, by pulling the enums out to the top level
-	for _, enum := range message.EnumType {
+	for _, enum := range message.GetEnumType() {
 		r.analyseEnumType(fileData, packageName, fileName, newParents, enum)
 	}
 
 	// nested type also got pull out to the top level of the file
-	for _, msg := range message.NestedType {
+	for _, msg := range message.GetNestedType() {
 		r.analyseMessage(fileData, packageName, fileName, newParents, msg)
 	}
 
 	// store a map of one of names
 	for idx, oneOf := range message.GetOneofDecl() {
-		data.OneOfFieldsNames[int32(idx)] = oneOf.GetName()
+		msgData.OneOfFieldsNames[int32(idx)] = oneOf.GetName()
 	}
 
 	// analyse fields in the messages
-	for _, f := range message.Field {
-		r.analyseField(fileData, data, packageName, f)
+	for _, f := range message.GetField() {
+		r.analyseField(fileData, msgData, packageName, f)
 	}
 
-	fileData.Messages = append(fileData.Messages, data)
+	fileData.Messages = append(fileData.Messages, msgData)
 }
